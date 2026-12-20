@@ -1,0 +1,8 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::WEBSITE_BUCKET" },
+    { "Effect": "Allow", "Action": "s3:PutObject", "Resource": ["arn:aws:s3:::WEBSITE_BUCKET/index.html", "arn:aws:s3:::WEBSITE_BUCKET/assets/*"] },
+    { "Effect": "Allow", "Action": "cloudfront:CreateInvalidation", "Resource": "arn:aws:cloudfront::ACCOUNT:distribution/DISTRIBUTION_ID" }
+  ]
+}

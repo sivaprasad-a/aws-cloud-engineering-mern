@@ -1,0 +1,7 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow", "Action": ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility"],
+    "Resource": "arn:aws:sqs:REGION:ACCOUNT:cloudtasks-jobs-lab"
+  }]
+}

@@ -1,0 +1,47 @@
+name: Deploy frontend (manual lab)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: cloudtasks-frontend-lab
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: lab
+    env:
+      WEBSITE_BUCKET: ${{ vars.WEBSITE_BUCKET }}
+      DISTRIBUTION_ID: ${{ vars.DISTRIBUTION_ID }}
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+      VITE_COGNITO_AUTHORITY: ${{ vars.VITE_COGNITO_AUTHORITY }}
+      VITE_COGNITO_CLIENT_ID: ${{ vars.VITE_COGNITO_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate required public configuration
+        run: |
+          test -n "$WEBSITE_BUCKET"
+          test -n "$DISTRIBUTION_ID"
+          [[ "$VITE_API_URL" == https://* ]]
+          [[ "$VITE_COGNITO_AUTHORITY" == https://* ]]
+          test -n "$VITE_COGNITO_CLIENT_ID"
+      - run: npm ci
+        working-directory: app/web
+      - run: npm run build
+        working-directory: app/web
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: aws sts get-caller-identity
+      - name: Publish immutable assets, then HTML
+        working-directory: app/web
+        run: |
+          aws s3 sync dist/assets "s3://$WEBSITE_BUCKET/assets" --cache-control 'public,max-age=31536000,immutable'
+          aws s3 cp dist/index.html "s3://$WEBSITE_BUCKET/index.html" --cache-control 'no-cache'
+          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths '/' '/index.html'
